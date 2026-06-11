@@ -14,6 +14,7 @@ import {getTokenFromCookieHeaders} from '../../utils/auth'
 import {XIcon} from '@heroicons/react/solid'
 import {NextSeo} from 'next-seo'
 import {useRouter} from 'next/router'
+import toast from 'react-hot-toast'
 
 export const getServerSideProps: GetServerSideProps = withSSRLogging(
   async function ({req, params}) {
@@ -35,6 +36,7 @@ const Bookmarks: React.FunctionComponent<
   const {viewer} = useViewer()
   const [bookmarks, setBookmarks] = React.useState([])
   const [loadingBookmarks, setLoadingBookmarks] = React.useState(true)
+  const [removingSlug, setRemovingSlug] = React.useState<string | null>(null)
   const watchLaterUrl = viewer?.watch_later_bookmarks_url
 
   React.useEffect(() => {
@@ -101,16 +103,24 @@ const Bookmarks: React.FunctionComponent<
                         <button
                           aria-label="remove"
                           className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800"
-                          onClick={(e) => {
+                          disabled={removingSlug === bookmark.slug}
+                          onClick={async (e) => {
                             e.preventDefault()
-                            axios.post(bookmark.toggle_favorite_url)
-                            const lessBookmarks = reject(bookmarks, {
-                              slug: bookmark.slug,
-                            }) as []
-                            track('removed bookmark', {
-                              resource: bookmark.slug,
-                            })
-                            setBookmarks(lessBookmarks)
+                            setRemovingSlug(bookmark.slug)
+                            try {
+                              await axios.post(bookmark.toggle_favorite_url)
+                              const lessBookmarks = reject(bookmarks, {
+                                slug: bookmark.slug,
+                              }) as []
+                              track('removed bookmark', {
+                                resource: bookmark.slug,
+                              })
+                              setBookmarks(lessBookmarks)
+                            } catch (error) {
+                              toast.error('Failed to remove bookmark')
+                            } finally {
+                              setRemovingSlug(null)
+                            }
                           }}
                         >
                           <XIcon className="w-4 h-4" aria-hidden="true" />

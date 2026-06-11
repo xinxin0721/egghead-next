@@ -12,6 +12,7 @@ import {convertTimeWithTitles} from '@/utils/time-utils'
 import {LoginRequiredParams} from '@/components/login-required'
 import Eggo from '@/components/icons/eggo'
 import {trpc} from '@/app/_trpc/client'
+import toast from 'react-hot-toast'
 
 type BookmarkProps = LoginRequiredParams & {
   bookmarks: any
@@ -22,6 +23,7 @@ const Bookmark: React.FunctionComponent<React.PropsWithChildren<any>> = ({
   bookmarks,
   setBookmarks,
 }) => {
+  const [isRemoving, setIsRemoving] = React.useState(false)
   const {data: courseProgress} = trpc.progress.forPlaylist.useQuery({
     slug: bookmark.slug,
   })
@@ -57,16 +59,24 @@ const Bookmark: React.FunctionComponent<React.PropsWithChildren<any>> = ({
           <button
             aria-label="remove"
             className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800"
-            onClick={(e) => {
+            disabled={isRemoving}
+            onClick={async (e) => {
               e.preventDefault()
-              axios.post(bookmark.toggle_favorite_url)
-              const lessBookmarks = reject(bookmarks, {
-                slug: bookmark.slug,
-              }) as []
-              track('removed bookmark', {
-                resource: bookmark.slug,
-              })
-              setBookmarks(lessBookmarks)
+              setIsRemoving(true)
+              try {
+                await axios.post(bookmark.toggle_favorite_url)
+                const lessBookmarks = reject(bookmarks, {
+                  slug: bookmark.slug,
+                }) as []
+                track('removed bookmark', {
+                  resource: bookmark.slug,
+                })
+                setBookmarks(lessBookmarks)
+              } catch (error) {
+                toast.error('Failed to remove bookmark')
+              } finally {
+                setIsRemoving(false)
+              }
             }}
           >
             <XIcon className="w-4 h-4" aria-hidden="true" />
@@ -127,7 +137,7 @@ const BookmarksList: React.FunctionComponent<
               >
                 <Bookmark
                   bookmark={bookmark}
-                  bookmarks={bookmarks}
+                  bookmarks={currentBookmarks}
                   setBookmarks={setBookmarks}
                 />
               </li>
