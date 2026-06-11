@@ -30,6 +30,7 @@ import DialogButton from '../pages/courses/dialog-button'
 import MembershipDialogButton from '../pages/courses/membership-dialog-button'
 import dynamic from 'next/dynamic'
 import {CopyAsPromptButton} from '@/components/copy-as-prompt-button'
+import {getNextLesson} from '@/utils/next-lesson'
 
 import LoginForm from '@/pages/login'
 import {trpc} from '@/app/_trpc/client'
@@ -234,22 +235,7 @@ const CollectionPageLayout: React.FunctionComponent<
     return [...acc, ...lessons]
   }, [])
 
-  // this is a pretty sloppy approach to fetching the next lesson
-  // via playlist lessons, but those are for nested playlists in
-  // playlists
-  const nextLesson: any = isEmpty(playlistLessons)
-    ? first(
-        lessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs?.includes(lesson.slug),
-        ),
-      )
-    : first(
-        playlistLessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs?.includes(lesson.slug),
-        ),
-      )
+  const nextLesson = getNextLesson(lessons, playlistLessons, completedLessonSlugs)
 
   const PlayButton: React.FunctionComponent<
     React.PropsWithChildren<{lesson: CourseLessonShell}>
