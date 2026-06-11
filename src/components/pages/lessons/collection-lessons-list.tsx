@@ -52,7 +52,6 @@ export function hasRenderableSections(course: any) {
 const CollectionLessonsList: FunctionComponent<
   React.PropsWithChildren<NextUpListProps>
 > = ({course, currentLessonSlug, progress, onActiveTab, lessons}) => {
-  const [activeElement, setActiveElement] = React.useState(currentLessonSlug)
   const scrollableNodeRef: any = React.createRef()
 
   const lessonList = normalizeRenderableLessons(
@@ -143,19 +142,15 @@ const CollectionLessonsList: FunctionComponent<
   }
 
   React.useEffect(() => {
-    setActiveElement(currentLessonSlug)
-    if (scrollableNodeRef.current) {
+    if (scrollableNodeRef.current && onActiveTab) {
       scrollableNodeRef.current.id = 'scrollable-container'
-      if (onActiveTab) {
-        scroller.scrollTo(activeElement, {
-          duration: 0,
-          delay: 0,
-          containerId: 'scrollable-container',
-        })
-      }
+      scroller.scrollTo(currentLessonSlug, {
+        duration: 0,
+        delay: shouldRenderAccordion ? 150 : 0,
+        containerId: 'scrollable-container',
+      })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeElement, setActiveElement, currentLessonSlug, onActiveTab])
+  }, [currentLessonSlug, onActiveTab, shouldRenderAccordion])
 
   return lessonList ? (
     <div className="h-full overflow-hidden">
