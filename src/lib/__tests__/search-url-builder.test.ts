@@ -210,3 +210,55 @@ test('parse a url with just the query string', () => {
     },
   })
 })
+
+test('parses multi-word query replacing all + with spaces', () => {
+  const searchParams = parseUrl({
+    q: 'react+hooks+course',
+  })
+
+  expect(searchParams).toEqual({
+    query: 'react hooks course',
+    refinementList: {_tags: []},
+  })
+})
+
+test('createUrl -> parseUrl round-trips a multi-word query', () => {
+  const original = {
+    query: 'react hooks course',
+    refinementList: {
+      type: ['lesson'],
+    },
+  }
+
+  const url = createUrl(original)
+  // URL should encode spaces as +
+  expect(url).toContain('q=react+hooks+course')
+
+  // Extract query params from the generated URL
+  const queryString = url.split('?')[1] || ''
+  const params = Object.fromEntries(new URLSearchParams(queryString))
+  // URLSearchParams decodes + as space, so re-encode to simulate raw query
+  const rawQ = params.q ? params.q.replace(/ /g, '+') : undefined
+  const parsed = parseUrl({q: rawQ, type: params.type})
+
+  expect(parsed.query).toBe('react hooks course')
+  expect(parsed.refinementList?.type).toEqual(['lesson'])
+})
+
+test('multi-word query does not affect comma-separated type, tags, or instructors', () => {
+  const searchParams = parseUrl({
+    q: 'react+hooks+course',
+    type: 'lesson,course',
+    tags: 'react,javascript',
+    instructors: 'kent-c-dodds,ceora-ford',
+  })
+
+  expect(searchParams).toEqual({
+    query: 'react hooks course',
+    refinementList: {
+      _tags: ['react', 'javascript'],
+      type: ['lesson', 'course'],
+      instructor_name: ['Kent C. Dodds', 'Ceora Ford'],
+    },
+  })
+})

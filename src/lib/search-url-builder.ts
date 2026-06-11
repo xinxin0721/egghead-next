@@ -201,7 +201,7 @@ export const parseUrl = (query: InitialQueryType): QueryReturnType => {
   const access_state: string[] = splitCsv(query.access_state)
 
   return pickBy({
-    query: query?.q?.replace('+', ' '),
+    query: query?.q?.replaceAll('+', ' '),
     sortBy: query.sortBy,
     page: query.page,
     refinementList: pickBy({
