@@ -236,7 +236,12 @@ const Feedback: FunctionComponent<React.PropsWithChildren<FeedbackProps>> = ({
         },
       }),
     })
-      .then(() => {
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            'Something went wrong. Please try again.',
+          )
+        }
         analytics.events.engagementSentFeedback(
           selectedCategory.category,
           values.feedback,
@@ -261,7 +266,12 @@ const Feedback: FunctionComponent<React.PropsWithChildren<FeedbackProps>> = ({
       })
       .catch((err) => {
         actions.setSubmitting(false)
-        setState({success: false, errorMessage: err.message, loading: false})
+        setState({
+          success: false,
+          errorMessage:
+            err.message || 'Something went wrong. Please try again.',
+          loading: false,
+        })
       })
   }
 
@@ -427,12 +437,20 @@ const Feedback: FunctionComponent<React.PropsWithChildren<FeedbackProps>> = ({
                             <div className="mt-4 flex items-start bg-orange-100 dark:bg-gray-800 rounded">
                               <div className="py-4 px-6 flex items-center text-black dark:text-gray-200">
                                 {msg}
-                                {state.errorMessage &&
-                                  ` & ${state.errorMessage}`}
                               </div>
                             </div>
                           )}
                         />
+                        {state.errorMessage && (
+                          <div
+                            role="alert"
+                            className="mt-4 flex items-start bg-red-100 dark:bg-red-900/30 rounded"
+                          >
+                            <div className="py-4 px-6 flex items-center text-red-800 dark:text-red-200">
+                              {state.errorMessage}
+                            </div>
+                          </div>
+                        )}
                       </Form>
                     )
                   }}

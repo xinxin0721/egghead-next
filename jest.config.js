@@ -1,4 +1,5 @@
 module.exports = {
+  testEnvironment: '<rootDir>/jest/jsdom-environment.js',
   collectCoverageFrom: [
     '**/*.{js,jsx,ts,tsx}',
     '!**/*.d.ts',
