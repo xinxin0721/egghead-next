@@ -6,6 +6,7 @@ import {redirectToSubscriptionCheckout} from '@/api/stripe/stripe-checkout-redir
 import emailIsValid from '@/utils/email-is-valid'
 import {track} from '@/utils/analytics'
 import {useCommerceMachine} from '@/hooks/use-commerce-machine'
+import {clampQuantity} from '@/machines/commerce-machine'
 import {get} from 'lodash'
 import {Coupon} from '@/types'
 import {useRouter, useSearchParams} from 'next/navigation'
@@ -85,6 +86,9 @@ const PricingWidget: FunctionComponent<React.PropsWithChildren<{}>> = () => {
 
   const onClickCheckout = async () => {
     if (!priceId) return
+
+    const validQuantity = clampQuantity(quantity)
+
     track('checkout: selected plan', {
       priceId: priceId,
     })
@@ -120,7 +124,7 @@ const PricingWidget: FunctionComponent<React.PropsWithChildren<{}>> = () => {
         priceId,
         email: viewer.email,
         authToken,
-        quantity,
+        quantity: validQuantity,
         coupon: state.context.couponToApply?.couponCode,
       })
     } else {
@@ -134,7 +138,7 @@ const PricingWidget: FunctionComponent<React.PropsWithChildren<{}>> = () => {
         '/pricing/email?' +
           new URLSearchParams({
             priceId,
-            quantity: quantity.toString(),
+            quantity: validQuantity.toString(),
             ...(couponCode && {coupon: couponCode}),
           }),
       )
@@ -153,6 +157,7 @@ const PricingWidget: FunctionComponent<React.PropsWithChildren<{}>> = () => {
           }}
           quantityAvailable={true}
           onQuantityChanged={(quantity: number) => {
+            if (!Number.isFinite(quantity) || quantity <= 0) return
             send({type: 'CHANGE_QUANTITY', quantity})
           }}
           onPriceChanged={(priceId: string) => {

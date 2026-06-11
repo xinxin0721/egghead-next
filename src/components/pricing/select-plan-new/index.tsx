@@ -83,7 +83,11 @@ const PlanQuantitySelect: React.FunctionComponent<
           value={quantity}
           max={1000}
           min={1}
-          onChange={(e) => onQuantityChanged(Number(e.currentTarget.value))}
+          onChange={(e) => {
+            const value = e.currentTarget.value
+            if (value === '' || value === '-') return
+            onQuantityChanged(Number(value))
+          }}
         />
       </label>
     </div>

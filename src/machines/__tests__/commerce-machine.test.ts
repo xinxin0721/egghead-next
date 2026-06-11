@@ -1,4 +1,4 @@
-import {commerceMachine} from '../commerce-machine'
+import {commerceMachine, clampQuantity} from '../commerce-machine'
 import {interpret} from 'xstate'
 
 const pricingResponseWithPPPAvailable = {
@@ -103,6 +103,40 @@ const pricingResponseWithDefaultApplied = {
     },
   ],
 }
+
+describe('clampQuantity', () => {
+  test('clamps NaN to 1', () => {
+    expect(clampQuantity(NaN)).toBe(1)
+  })
+
+  test('clamps 0 to 1', () => {
+    expect(clampQuantity(0)).toBe(1)
+  })
+
+  test('clamps negative numbers to 1', () => {
+    expect(clampQuantity(-5)).toBe(1)
+  })
+
+  test('keeps valid quantities unchanged', () => {
+    expect(clampQuantity(1)).toBe(1)
+    expect(clampQuantity(50)).toBe(50)
+    expect(clampQuantity(1000)).toBe(1000)
+  })
+
+  test('clamps values above 1000 to 1000', () => {
+    expect(clampQuantity(1001)).toBe(1000)
+    expect(clampQuantity(9999)).toBe(1000)
+  })
+
+  test('floors decimal values', () => {
+    expect(clampQuantity(3.7)).toBe(3)
+    expect(clampQuantity(1.1)).toBe(1)
+  })
+
+  test('clamps Infinity to 1000', () => {
+    expect(clampQuantity(Infinity)).toBe(1000)
+  })
+})
 
 test('it starts fetching pricing immediately', () => {
   const commerceService = interpret(commerceMachine)
@@ -287,6 +321,76 @@ test('it refetches prices when quantity changes', (done) => {
           expect(mockedFunc).toHaveBeenNthCalledWith(1, 1)
           expect(mockedFunc).toHaveBeenNthCalledWith(2, 10)
 
+          done()
+        }
+      }
+    },
+  )
+
+  commerceService.start()
+})
+
+test('it clamps quantity to 1 when value is 0 or negative', (done) => {
+  const mockedFunc = jest.fn()
+
+  const mockedCommerceMachine = commerceMachine.withConfig({
+    services: {
+      fetchPricingData: async (context) => {
+        mockedFunc(context.quantity)
+
+        return Promise.resolve(pricingResponseWithPPPAvailable)
+      },
+    },
+  })
+
+  let sendCount = 0
+
+  const commerceService = interpret(mockedCommerceMachine).onTransition(
+    (state) => {
+      if (state.matches({pricesLoaded: 'withoutCoupon'})) {
+        sendCount++
+        if (sendCount === 1) {
+          commerceService.send({type: 'CHANGE_QUANTITY', quantity: 0})
+        } else if (sendCount === 2) {
+          expect(state.context.quantity).toBe(1)
+          expect(mockedFunc).toHaveBeenLastCalledWith(1)
+          commerceService.send({type: 'CHANGE_QUANTITY', quantity: -5})
+        } else if (sendCount === 3) {
+          expect(state.context.quantity).toBe(1)
+          expect(mockedFunc).toHaveBeenLastCalledWith(1)
+          done()
+        }
+      }
+    },
+  )
+
+  commerceService.start()
+})
+
+test('it clamps quantity to 1000 when value exceeds maximum', (done) => {
+  const mockedFunc = jest.fn()
+
+  const mockedCommerceMachine = commerceMachine.withConfig({
+    services: {
+      fetchPricingData: async (context) => {
+        mockedFunc(context.quantity)
+
+        return Promise.resolve(pricingResponseWithPPPAvailable)
+      },
+    },
+  })
+
+  let sendOnce = false
+
+  const commerceService = interpret(mockedCommerceMachine).onTransition(
+    (state) => {
+      if (state.matches({pricesLoaded: 'withoutCoupon'})) {
+        if (!sendOnce) {
+          commerceService.send({type: 'CHANGE_QUANTITY', quantity: 1500})
+          sendOnce = true
+        } else {
+          expect(state.context.quantity).toBe(1000)
+          expect(mockedFunc).toHaveBeenLastCalledWith(1000)
           done()
         }
       }

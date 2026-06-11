@@ -3,6 +3,19 @@ import {loadPricingData} from '@/lib/prices'
 import isEmpty from 'lodash/isEmpty'
 import {PricingData} from '@/types'
 
+export const MIN_QUANTITY = 1
+export const MAX_QUANTITY = 1000
+
+export const clampQuantity = (quantity: number): number => {
+  if (quantity === Infinity || quantity > MAX_QUANTITY) {
+    return MAX_QUANTITY
+  }
+  if (!Number.isFinite(quantity) || quantity < MIN_QUANTITY) {
+    return MIN_QUANTITY
+  }
+  return Math.floor(quantity)
+}
+
 type CouponToApply = {
   couponCode: string
   couponType: 'ppp' | 'special' | 'default'
@@ -180,7 +193,7 @@ export const commerceMachine = createMachine<
       fetchPricingData: async (context): Promise<PricingData | undefined> => {
         let params = new URLSearchParams(window.location.search)
         return await loadPricingData({
-          quantity: context.quantity,
+          quantity: clampQuantity(context.quantity),
           coupon:
             context.couponToApply?.couponCode ||
             (params.get('coupon') as string),
@@ -226,7 +239,7 @@ export const commerceMachine = createMachine<
         if (event.type !== 'CHANGE_QUANTITY') return {}
 
         return {
-          quantity: event.quantity,
+          quantity: clampQuantity(event.quantity),
         }
       }),
       applyPPPCoupon: assign({
