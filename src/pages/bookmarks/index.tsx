@@ -35,19 +35,30 @@ const Bookmarks: React.FunctionComponent<
   const {viewer} = useViewer()
   const [bookmarks, setBookmarks] = React.useState([])
   const [loadingBookmarks, setLoadingBookmarks] = React.useState(true)
+  const [bookmarkError, setBookmarkError] = React.useState<string | null>(null)
   const watchLaterUrl = viewer?.watch_later_bookmarks_url
 
   React.useEffect(() => {
-    setLoadingBookmarks(true)
-    if (watchLaterUrl) {
-      axios
-        .get(watchLaterUrl)
-        .then(({data}) => {
-          setBookmarks(data.items)
-        })
-        .finally(() => setLoadingBookmarks(false))
+    setBookmarkError(null)
+
+    if (!watchLaterUrl) {
+      if (viewer) {
+        setLoadingBookmarks(false)
+      }
+      return
     }
-  }, [watchLaterUrl])
+
+    setLoadingBookmarks(true)
+    axios
+      .get(watchLaterUrl)
+      .then(({data}) => {
+        setBookmarks(data.items)
+      })
+      .catch(() => {
+        setBookmarkError('Failed to load bookmarks. Please try again later.')
+      })
+      .finally(() => setLoadingBookmarks(false))
+  }, [watchLaterUrl, viewer])
 
   const router = useRouter()
 
@@ -65,11 +76,15 @@ const Bookmarks: React.FunctionComponent<
           <h1 className="mb-6 text-xl font-bold leading-tight sm:text-2xl">
             Your Bookmarks
           </h1>
-          {loadingBookmarks || isEmpty(bookmarks) ? (
+          {loadingBookmarks ? (
+            <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+          ) : bookmarkError ? (
+            <div className="text-red-600 dark:text-red-400">
+              {bookmarkError}
+            </div>
+          ) : isEmpty(bookmarks) ? (
             <div className="text-gray-600 dark:text-gray-400">
-              {loadingBookmarks
-                ? 'Loading...'
-                : `You haven't bookmarked any courses yet.`}
+              {`You haven't bookmarked any courses yet.`}
             </div>
           ) : (
             <ul className="space-y-6">
