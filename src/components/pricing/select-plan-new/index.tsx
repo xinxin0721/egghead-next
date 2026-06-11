@@ -65,6 +65,12 @@ export const PlanPrice: React.FunctionComponent<
   )
 }
 
+const clampQuantity = (value: number): number => {
+  if (isNaN(value) || value < 1) return 1
+  if (value > 1000) return 1000
+  return Math.floor(value)
+}
+
 const PlanQuantitySelect: React.FunctionComponent<
   React.PropsWithChildren<{
     quantity: number
@@ -73,6 +79,12 @@ const PlanQuantitySelect: React.FunctionComponent<
     pricesLoading: boolean
   }>
 > = ({quantity, onQuantityChanged}) => {
+  const [inputValue, setInputValue] = React.useState(String(quantity))
+
+  React.useEffect(() => {
+    setInputValue(String(quantity))
+  }, [quantity])
+
   return (
     <div className="flex flex-col items-center space-y-2">
       <label className="flex items-center">
@@ -80,10 +92,23 @@ const PlanQuantitySelect: React.FunctionComponent<
         <input
           className="w-20 bg-gray-100 border-none form-input dark:bg-gray-800"
           type="number"
-          value={quantity}
+          value={inputValue}
           max={1000}
           min={1}
-          onChange={(e) => onQuantityChanged(Number(e.currentTarget.value))}
+          onChange={(e) => {
+            const raw = e.currentTarget.value
+            setInputValue(raw)
+
+            const parsed = Number(raw)
+            if (raw !== '' && !isNaN(parsed) && parsed >= 1 && parsed <= 1000) {
+              onQuantityChanged(Math.floor(parsed))
+            }
+          }}
+          onBlur={() => {
+            const clamped = clampQuantity(Number(inputValue))
+            setInputValue(String(clamped))
+            onQuantityChanged(clamped)
+          }}
         />
       </label>
     </div>

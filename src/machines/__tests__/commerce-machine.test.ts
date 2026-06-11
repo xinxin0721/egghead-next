@@ -261,6 +261,45 @@ test('it switches price', (done) => {
   commerceService.start()
 })
 
+test.each([
+  {input: 0, expected: 1, label: 'clamps 0 to 1'},
+  {input: -5, expected: 1, label: 'clamps negative to 1'},
+  {input: NaN, expected: 1, label: 'clamps NaN to 1'},
+  {input: 1500, expected: 1000, label: 'clamps above 1000 to 1000'},
+  {input: 5.7, expected: 5, label: 'floors decimal to integer'},
+])('it $label when CHANGE_QUANTITY is sent', ({input, expected}) => {
+  const mockedFunc = jest.fn()
+
+  return new Promise<void>((resolve) => {
+    const mockedCommerceMachine = commerceMachine.withConfig({
+      services: {
+        fetchPricingData: async (context) => {
+          mockedFunc(context.quantity)
+          return Promise.resolve(pricingResponseWithPPPAvailable)
+        },
+      },
+    })
+
+    let sendOnce = false
+
+    const commerceService = interpret(mockedCommerceMachine).onTransition(
+      (state) => {
+        if (state.matches({pricesLoaded: 'withoutCoupon'})) {
+          if (!sendOnce) {
+            commerceService.send({type: 'CHANGE_QUANTITY', quantity: input})
+            sendOnce = true
+          } else {
+            expect(mockedFunc).toHaveBeenLastCalledWith(expected)
+            resolve()
+          }
+        }
+      },
+    )
+
+    commerceService.start()
+  })
+})
+
 test('it refetches prices when quantity changes', (done) => {
   const mockedFunc = jest.fn()
 

@@ -225,8 +225,11 @@ export const commerceMachine = createMachine<
       updateQuantity: assign((_, event) => {
         if (event.type !== 'CHANGE_QUANTITY') return {}
 
+        const raw = event.quantity
+        const clamped = isNaN(raw) || raw < 1 ? 1 : raw > 1000 ? 1000 : Math.floor(raw)
+
         return {
-          quantity: event.quantity,
+          quantity: clamped,
         }
       }),
       applyPPPCoupon: assign({
