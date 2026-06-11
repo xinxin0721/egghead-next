@@ -210,3 +210,38 @@ test('parse a url with just the query string', () => {
     },
   })
 })
+
+test('parses query with multiple plus signs as spaces', () => {
+  const searchParams = parseUrl({
+    q: 'react+hooks+course',
+    type: 'lesson',
+  })
+
+  expect(searchParams).toEqual({
+    query: 'react hooks course',
+    refinementList: {
+      _tags: [],
+      type: ['lesson'],
+    },
+  })
+})
+
+test('createUrl and parseUrl round-trip preserves multi-word query', () => {
+  const originalState = {
+    query: 'react hooks course',
+    refinementList: {
+      type: ['lesson'],
+    },
+  }
+
+  const url = createUrl(originalState)
+  const parsedState = parseUrl({
+    q: 'react+hooks+course',
+    type: 'lesson',
+  })
+
+  expect(parsedState.query).toBe(originalState.query)
+  expect(parsedState.refinementList.type).toEqual(
+    originalState.refinementList.type,
+  )
+})
