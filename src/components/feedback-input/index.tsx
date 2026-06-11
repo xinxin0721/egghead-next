@@ -236,7 +236,11 @@ const Feedback: FunctionComponent<React.PropsWithChildren<FeedbackProps>> = ({
         },
       }),
     })
-      .then(() => {
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`)
+        }
+
         analytics.events.engagementSentFeedback(
           selectedCategory.category,
           values.feedback,
@@ -433,6 +437,16 @@ const Feedback: FunctionComponent<React.PropsWithChildren<FeedbackProps>> = ({
                             </div>
                           )}
                         />
+                        {state.errorMessage && !errors.feedback && (
+                          <div
+                            role="alert"
+                            className="mt-4 flex items-start bg-red-100 dark:bg-red-900/30 rounded"
+                          >
+                            <div className="py-4 px-6 flex items-center text-red-800 dark:text-red-200">
+                              Something went wrong. Please try again.
+                            </div>
+                          </div>
+                        )}
                       </Form>
                     )
                   }}
