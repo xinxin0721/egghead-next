@@ -49,10 +49,18 @@ export function hasRenderableSections(course: any) {
   return normalizeRenderableSections(course?.sections ?? []).length > 0
 }
 
+export function findSectionIndexForLesson(
+  sections: SectionResource[],
+  lessonSlug: string,
+): number {
+  return sections.findIndex((section) =>
+    section.lessons.some((lesson) => lesson.slug === lessonSlug),
+  )
+}
+
 const CollectionLessonsList: FunctionComponent<
   React.PropsWithChildren<NextUpListProps>
 > = ({course, currentLessonSlug, progress, onActiveTab, lessons}) => {
-  const [activeElement, setActiveElement] = React.useState(currentLessonSlug)
   const scrollableNodeRef: any = React.createRef()
 
   const lessonList = normalizeRenderableLessons(
@@ -65,9 +73,9 @@ const CollectionLessonsList: FunctionComponent<
     const [openLesson, setOpenLesson] = React.useState<string[]>([])
 
     React.useEffect(() => {
-      const currentLessonSectionIndex = sections.findIndex(
-        (section: SectionResource) =>
-          section.lessons.some((lesson) => lesson.slug === currentLessonSlug),
+      const currentLessonSectionIndex = findSectionIndexForLesson(
+        sections,
+        currentLessonSlug,
       )
 
       if (currentLessonSectionIndex !== -1) {
@@ -143,11 +151,10 @@ const CollectionLessonsList: FunctionComponent<
   }
 
   React.useEffect(() => {
-    setActiveElement(currentLessonSlug)
     if (scrollableNodeRef.current) {
       scrollableNodeRef.current.id = 'scrollable-container'
       if (onActiveTab) {
-        scroller.scrollTo(activeElement, {
+        scroller.scrollTo(currentLessonSlug, {
           duration: 0,
           delay: 0,
           containerId: 'scrollable-container',
@@ -155,7 +162,7 @@ const CollectionLessonsList: FunctionComponent<
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeElement, setActiveElement, currentLessonSlug, onActiveTab])
+  }, [currentLessonSlug, onActiveTab])
 
   return lessonList ? (
     <div className="h-full overflow-hidden">

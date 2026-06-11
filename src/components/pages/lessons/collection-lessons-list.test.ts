@@ -1,4 +1,5 @@
 import {
+  findSectionIndexForLesson,
   hasRenderableSections,
   isRenderableLesson,
   normalizeRenderableLessons,
@@ -78,5 +79,50 @@ describe('hasRenderableSections', () => {
         ],
       }),
     ).toBe(true)
+  })
+})
+
+describe('findSectionIndexForLesson', () => {
+  const sections = [
+    {
+      title: 'Getting Started',
+      lessons: [
+        {slug: 'intro', path: '/lessons/intro'},
+        {slug: 'setup', path: '/lessons/setup'},
+      ],
+    },
+    {
+      title: 'Advanced',
+      lessons: [
+        {slug: 'hooks', path: '/lessons/hooks'},
+        {slug: 'context', path: '/lessons/context'},
+      ],
+    },
+  ] as any
+
+  test('returns the index of the section containing the lesson', () => {
+    expect(findSectionIndexForLesson(sections, 'intro')).toBe(0)
+    expect(findSectionIndexForLesson(sections, 'setup')).toBe(0)
+    expect(findSectionIndexForLesson(sections, 'hooks')).toBe(1)
+    expect(findSectionIndexForLesson(sections, 'context')).toBe(1)
+  })
+
+  test('returns -1 when lesson slug is not in any section', () => {
+    expect(findSectionIndexForLesson(sections, 'nonexistent')).toBe(-1)
+  })
+
+  test('returns -1 for empty sections', () => {
+    expect(findSectionIndexForLesson([], 'intro')).toBe(-1)
+  })
+
+  test('switching lessons across sections returns the new section index', () => {
+    const firstLesson = 'intro'
+    const nextLesson = 'hooks'
+    const firstIndex = findSectionIndexForLesson(sections, firstLesson)
+    const nextIndex = findSectionIndexForLesson(sections, nextLesson)
+
+    expect(firstIndex).toBe(0)
+    expect(nextIndex).toBe(1)
+    expect(nextIndex).not.toBe(firstIndex)
   })
 })
