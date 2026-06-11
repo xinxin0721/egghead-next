@@ -26,6 +26,8 @@ const Bookmark: React.FunctionComponent<React.PropsWithChildren<any>> = ({
     slug: bookmark.slug,
   })
   const isCourseCompleted = courseProgress?.is_complete
+  const [removing, setRemoving] = React.useState(false)
+  const [removeError, setRemoveError] = React.useState<string | null>(null)
   return (
     <>
       {bookmark?.path ? (
@@ -56,17 +58,28 @@ const Bookmark: React.FunctionComponent<React.PropsWithChildren<any>> = ({
           </Link>
           <button
             aria-label="remove"
-            className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800"
-            onClick={(e) => {
+            className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={removing}
+            onClick={async (e) => {
               e.preventDefault()
-              axios.post(bookmark.toggle_favorite_url)
-              const lessBookmarks = reject(bookmarks, {
-                slug: bookmark.slug,
-              }) as []
-              track('removed bookmark', {
-                resource: bookmark.slug,
-              })
-              setBookmarks(lessBookmarks)
+              setRemoving(true)
+              setRemoveError(null)
+              try {
+                await axios.post(bookmark.toggle_favorite_url)
+                const lessBookmarks = reject(bookmarks, {
+                  slug: bookmark.slug,
+                }) as []
+                track('removed bookmark', {
+                  resource: bookmark.slug,
+                })
+                setBookmarks(lessBookmarks)
+              } catch {
+                setRemoveError(
+                  'Failed to remove bookmark. Please try again.',
+                )
+              } finally {
+                setRemoving(false)
+              }
             }}
           >
             <XIcon className="w-4 h-4" aria-hidden="true" />
@@ -98,6 +111,11 @@ const Bookmark: React.FunctionComponent<React.PropsWithChildren<any>> = ({
                   {courseProgress.lesson_count} lessons)
                 </span>
               )}
+            </div>
+          )}
+          {removeError && (
+            <div className="text-sm text-red-600 dark:text-red-400 mt-1">
+              {removeError}
             </div>
           )}
         </div>

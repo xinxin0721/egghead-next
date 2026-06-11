@@ -35,6 +35,8 @@ const Bookmarks: React.FunctionComponent<
   const {viewer} = useViewer()
   const [bookmarks, setBookmarks] = React.useState([])
   const [loadingBookmarks, setLoadingBookmarks] = React.useState(true)
+  const [removingSlug, setRemovingSlug] = React.useState<string | null>(null)
+  const [removeError, setRemoveError] = React.useState<string | null>(null)
   const watchLaterUrl = viewer?.watch_later_bookmarks_url
 
   React.useEffect(() => {
@@ -72,7 +74,13 @@ const Bookmarks: React.FunctionComponent<
                 : `You haven't bookmarked any courses yet.`}
             </div>
           ) : (
-            <ul className="space-y-6">
+            <>
+              {removeError && (
+                <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20 rounded-md">
+                  {removeError}
+                </div>
+              )}
+              <ul className="space-y-6">
               {bookmarks.map((bookmark: any) => {
                 return (
                   <li
@@ -100,17 +108,28 @@ const Bookmarks: React.FunctionComponent<
                         </Link>
                         <button
                           aria-label="remove"
-                          className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800"
-                          onClick={(e) => {
+                          className="p-2 text-gray-600 transition-colors duration-200 ease-in-out rounded-full hover:text-gray-900 dark:hover:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                          disabled={removingSlug === bookmark.slug}
+                          onClick={async (e) => {
                             e.preventDefault()
-                            axios.post(bookmark.toggle_favorite_url)
-                            const lessBookmarks = reject(bookmarks, {
-                              slug: bookmark.slug,
-                            }) as []
-                            track('removed bookmark', {
-                              resource: bookmark.slug,
-                            })
-                            setBookmarks(lessBookmarks)
+                            setRemovingSlug(bookmark.slug)
+                            setRemoveError(null)
+                            try {
+                              await axios.post(bookmark.toggle_favorite_url)
+                              const lessBookmarks = reject(bookmarks, {
+                                slug: bookmark.slug,
+                              }) as []
+                              track('removed bookmark', {
+                                resource: bookmark.slug,
+                              })
+                              setBookmarks(lessBookmarks)
+                            } catch {
+                              setRemoveError(
+                                'Failed to remove bookmark. Please try again.',
+                              )
+                            } finally {
+                              setRemovingSlug(null)
+                            }
                           }}
                         >
                           <XIcon className="w-4 h-4" aria-hidden="true" />
@@ -126,7 +145,8 @@ const Bookmarks: React.FunctionComponent<
                   </li>
                 )
               })}
-            </ul>
+              </ul>
+            </>
           )}
         </div>
       </LoginRequired>
