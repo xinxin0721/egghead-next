@@ -10,6 +10,7 @@ import {get, first, filter, isEmpty, take, truncate} from 'lodash'
 import {NextSeo, SocialProfileJsonLd, CourseJsonLd} from 'next-seo'
 import removeMarkdown from 'remove-markdown'
 import {track} from '@/utils/analytics'
+import {getNextLesson} from '@/utils/get-next-lesson'
 import analytics from '@/utils/analytics'
 import RSSIcon from '../icons/rss'
 import {convertTimeWithTitles} from '@/utils/time-utils'
@@ -234,22 +235,7 @@ const CollectionPageLayout: React.FunctionComponent<
     return [...acc, ...lessons]
   }, [])
 
-  // this is a pretty sloppy approach to fetching the next lesson
-  // via playlist lessons, but those are for nested playlists in
-  // playlists
-  const nextLesson: any = isEmpty(playlistLessons)
-    ? first(
-        lessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs?.includes(lesson.slug),
-        ),
-      )
-    : first(
-        playlistLessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs?.includes(lesson.slug),
-        ),
-      )
+  const nextLesson = getNextLesson(lessons, playlistLessons, completedLessonSlugs ?? [])
 
   const PlayButton: React.FunctionComponent<
     React.PropsWithChildren<{lesson: CourseLessonShell}>

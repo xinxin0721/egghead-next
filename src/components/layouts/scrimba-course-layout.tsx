@@ -10,6 +10,7 @@ import {get, first, filter, isEmpty} from 'lodash'
 import {NextSeo} from 'next-seo'
 import removeMarkdown from 'remove-markdown'
 import {track} from '@/utils/analytics'
+import {getNextLesson} from '@/utils/get-next-lesson'
 import {convertTimeWithTitles} from '@/utils/time-utils'
 import {CourseLessonShell, LessonResource, SectionResource} from '@/types'
 import BookmarkIcon from '../icons/bookmark'
@@ -285,22 +286,7 @@ const ScrimbaPageLayout: React.FunctionComponent<
     [],
   )
 
-  // this is a pretty sloppy approach to fetching the next lesson
-  // via playlist lessons, but those are for nested playlists in
-  // playlists
-  const nextLesson: any = isEmpty(courseListLessons)
-    ? first(
-        lessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs.includes(lesson.slug),
-        ),
-      )
-    : first(
-        courseListLessons.filter(
-          (lesson: CourseLessonShell) =>
-            !completedLessonSlugs.includes(lesson.slug),
-        ),
-      )
+  const nextLesson = getNextLesson(lessons, courseListLessons ?? [], completedLessonSlugs)
 
   const PlayButton: React.FunctionComponent<
     React.PropsWithChildren<{lesson: CourseLessonShell}>
