@@ -2,7 +2,7 @@ import * as React from 'react'
 import ModernReactS3Uploader from './modern-react-s3-uploader'
 import {getAuthorizationHeader} from '@/utils/auth'
 import {nanoid} from 'nanoid'
-import fileExtension from 'file-extension'
+import {scrubFilename} from './scrub-filename'
 import {DispatchFunction} from '@/hooks/use-file-upload-reducer'
 
 const SIGNING_URL = `/api/aws/sign-s3`
@@ -28,16 +28,9 @@ const VideoUploader = ({
       // @ts-ignore
       signingUrlHeaders={getAuthorizationHeader()}
       accept="video/*"
-      scrubFilename={(fullFilename: string) => {
-        // filename with no extension
-        const filename = fullFilename?.replace(/\.[^/.]+$/, '')
-        // remove stuff s3 hates
-        const scrubbed = `${filename}-${nanoid(7)}`
-          .replace(/[^\w\d_\-.]+/gi, '')
-          .toLowerCase()
-        // rebuild it as a fresh new thing
-        return `${scrubbed}.${fileExtension(fullFilename)}`
-      }}
+      scrubFilename={(fullFilename: string) =>
+        scrubFilename(fullFilename, nanoid(7))
+      }
       preprocess={(file: File, next: (file: File) => void) => {
         dispatch({
           type: 'add',
